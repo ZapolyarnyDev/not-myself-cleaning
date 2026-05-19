@@ -1,0 +1,4 @@
+.direnv/
+.data
+node_modules/
+.env
