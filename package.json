@@ -1,6 +1,7 @@
 {
   "name": "not-myself-cleaning",
   "version": "1.0.0",
+  "type": "module",
   "description": "",
   "main": "src/app.ts",
   "scripts": {
@@ -13,6 +14,7 @@
   "license": "ISC",
   "packageManager": "pnpm@10.28.0",
   "dependencies": {
+    "dotenv": "^17.4.2",
     "pg": "^8.21.0"
   },
   "devDependencies": {
