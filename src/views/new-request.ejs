@@ -1,0 +1,41 @@
+<section class="section-heading">
+  <div>
+    <p class="eyebrow">Заявка на уборку</p>
+    <h1>Новая заявка</h1>
+  </div>
+</section>
+
+<form class="form wide-form" action="/requests" method="post">
+  <% if (error) { %><p class="alert"><%= error %></p><% } %>
+  <label>
+    Адрес
+    <input name="address" value="<%= values.address || '' %>" required>
+  </label>
+  <label>
+    Контактные данные
+    <input name="contact" value="<%= values.contact || '' %>" required>
+  </label>
+  <label>
+    Желаемая дата и время
+    <input name="dateTime" type="datetime-local" value="<%= values.dateTime || '' %>" required>
+  </label>
+  <label>
+    Вид услуги
+    <select name="service" required>
+      <option value="">Выберите услугу</option>
+      <% services.forEach((service) => { %>
+        <option value="<%= service %>" <%= values.service === service ? 'selected' : '' %>><%= service %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>
+    Тип оплаты
+    <select name="payment" required>
+      <option value="">Выберите оплату</option>
+      <% payments.forEach((payment) => { %>
+        <option value="<%= payment %>" <%= values.payment === payment ? 'selected' : '' %>><%= payment %></option>
+      <% }) %>
+    </select>
+  </label>
+  <button type="submit">Создать заявку</button>
+</form>

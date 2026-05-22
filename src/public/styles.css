@@ -1,0 +1,288 @@
+:root {
+  --bg: #f4fbf6;
+  --surface: #ffffff;
+  --ink: #173325;
+  --muted: #607568;
+  --line: #cfe5d5;
+  --primary: #18864b;
+  --primary-dark: #0f6437;
+  --soft: #e4f6e9;
+  --warning: #fff6d8;
+  --danger: #ffe3df;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+}
+
+a {
+  color: var(--primary-dark);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 24px;
+  align-items: center;
+  padding: 18px clamp(16px, 4vw, 48px);
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.brand {
+  color: var(--primary-dark);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.link-button {
+  border: 0;
+  color: var(--primary-dark);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.page {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 42px 0;
+}
+
+.auth-panel {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 430px);
+  gap: 42px;
+  align-items: start;
+  padding-top: 32px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.02;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.lead {
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 20px 50px rgba(22, 74, 43, 0.08);
+}
+
+.wide-form {
+  width: min(680px, 100%);
+}
+
+label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: #fbfffc;
+  font: inherit;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  color: white;
+  background: var(--primary);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+  background: var(--primary-dark);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.alert {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #f0b7ad;
+  border-radius: 6px;
+  color: #783327;
+  background: var(--danger);
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.request-list,
+.admin-list {
+  display: grid;
+  gap: 16px;
+}
+
+.request-card {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.request-card > .status {
+  justify-self: start;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+dd {
+  margin: 5px 0 0;
+}
+
+.status {
+  padding: 7px 10px;
+  border-radius: 999px;
+  color: var(--primary-dark);
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.status-in_work {
+  color: #6d5200;
+  background: var(--warning);
+}
+
+.status-done {
+  color: #0d693a;
+  background: #d9f8e5;
+}
+
+.status-cancelled {
+  color: #863326;
+  background: var(--danger);
+}
+
+.reason {
+  margin: 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--danger);
+}
+
+.status-form {
+  display: grid;
+  grid-template-columns: 180px 1fr auto;
+  gap: 10px;
+}
+
+.empty,
+.message-page {
+  padding: 32px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.message-page {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+
+@media (max-width: 760px) {
+  .topbar,
+  .auth-panel,
+  .section-heading,
+  .status-form {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    gap: 12px;
+  }
+
+  .section-heading {
+    align-items: stretch;
+  }
+
+  dl {
+    grid-template-columns: 1fr;
+  }
+}

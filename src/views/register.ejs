@@ -1,0 +1,33 @@
+<section class="auth-panel">
+  <div>
+    <p class="eyebrow">Новый клиент</p>
+    <h1>Регистрация</h1>
+    <p class="lead">Заполните данные, чтобы создавать заявки на уборку и видеть историю обращений.</p>
+  </div>
+
+  <form class="form" action="/register" method="post">
+    <% if (error) { %><p class="alert"><%= error %></p><% } %>
+    <label>
+      Логин
+      <input name="login" value="<%= values.login || '' %>" required>
+    </label>
+    <label>
+      Пароль
+      <input name="password" type="password" required>
+    </label>
+    <label>
+      ФИО
+      <input name="fullName" value="<%= values.fullName || '' %>" required>
+    </label>
+    <label>
+      Телефон
+      <input name="phone" value="<%= values.phone || '' %>" required>
+    </label>
+    <label>
+      Электронная почта
+      <input name="email" type="email" value="<%= values.email || '' %>" required>
+    </label>
+    <button type="submit">Зарегистрироваться</button>
+    <p class="muted">Уже есть аккаунт? <a href="/login">Войдите</a></p>
+  </form>
+</section>

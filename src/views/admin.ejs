@@ -1,0 +1,43 @@
+<section class="section-heading">
+  <div>
+    <p class="eyebrow">Панель администратора</p>
+    <h1>Все заявки</h1>
+  </div>
+</section>
+
+<% if (error) { %><p class="alert"><%= error %></p><% } %>
+
+<section class="admin-list">
+  <% if (!requests.length) { %>
+    <div class="empty">Заявок пока нет.</div>
+  <% } %>
+
+  <% requests.forEach((request) => { %>
+    <article class="request-card admin-card">
+      <div>
+        <h2><%= request.service %></h2>
+        <p><%= request.fullName %>, <%= request.phone %>, <%= request.email %></p>
+      </div>
+      <span class="status status-<%= request.status %>"><%= statusLabels[request.status] %></span>
+      <dl>
+        <div><dt>Адрес</dt><dd><%= request.address %></dd></div>
+        <div><dt>Контакты заявки</dt><dd><%= request.contact %></dd></div>
+        <div><dt>Дата и время</dt><dd><%= request.dateTime.replace('T', ' ') %></dd></div>
+        <div><dt>Оплата</dt><dd><%= request.payment %></dd></div>
+      </dl>
+      <% if (request.cancelReason) { %>
+        <p class="reason">Причина отмены: <%= request.cancelReason %></p>
+      <% } %>
+      <form class="status-form" action="/admin/status" method="post">
+        <input type="hidden" name="id" value="<%= request.id %>">
+        <select name="status">
+          <% Object.entries(statusLabels).forEach(([value, label]) => { %>
+            <option value="<%= value %>" <%= request.status === value ? 'selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+        <input name="cancelReason" placeholder="Причина отмены">
+        <button type="submit">Обновить</button>
+      </form>
+    </article>
+  <% }) %>
+</section>

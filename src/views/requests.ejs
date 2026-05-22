@@ -1,0 +1,32 @@
+<section class="section-heading">
+  <div>
+    <p class="eyebrow">Личный кабинет</p>
+    <h1>История заявок</h1>
+  </div>
+  <a class="button" href="/requests/new">Оставить заявку</a>
+</section>
+
+<section class="request-list">
+  <% if (!requests.length) { %>
+    <div class="empty">Пока заявок нет. Самое время заказать уборку.</div>
+  <% } %>
+
+  <% requests.forEach((request) => { %>
+    <article class="request-card">
+      <div>
+        <h2><%= request.service %></h2>
+        <p><%= request.address %></p>
+      </div>
+      <span class="status status-<%= request.status %>"><%= statusLabels[request.status] %></span>
+      <dl>
+        <div><dt>Дата и время</dt><dd><%= request.dateTime.replace('T', ' ') %></dd></div>
+        <div><dt>Оплата</dt><dd><%= request.payment %></dd></div>
+        <div><dt>Контакты</dt><dd><%= request.contact %></dd></div>
+        <div><dt>Создана</dt><dd><%= request.createdAt %></dd></div>
+      </dl>
+      <% if (request.cancelReason) { %>
+        <p class="reason">Причина отмены: <%= request.cancelReason %></p>
+      <% } %>
+    </article>
+  <% }) %>
+</section>
