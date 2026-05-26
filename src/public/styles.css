@@ -123,6 +123,13 @@ label {
   font-weight: 700;
 }
 
+.field-title {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 input,
 select {
   width: 100%;
@@ -168,6 +175,129 @@ button:hover,
   border-radius: 6px;
   color: #783327;
   background: var(--danger);
+}
+
+.date-picker {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fbfffc;
+}
+
+.date-picker__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+
+.date-picker__hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.date-picker__value {
+  min-width: 190px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--primary-dark);
+  background: var(--soft);
+  font-weight: 800;
+  text-align: center;
+}
+
+.date-picker__calendar {
+  display: grid;
+  gap: 10px;
+}
+
+.date-picker__nav {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+}
+
+.date-picker__nav-button {
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid var(--line);
+  color: var(--primary-dark);
+  background: white;
+  font-size: 24px;
+}
+
+.date-picker__nav-button:hover {
+  color: white;
+  background: var(--primary);
+}
+
+.date-picker__nav-button:disabled {
+  color: #a8b8ae;
+  background: #eef5f0;
+  cursor: not-allowed;
+}
+
+.date-picker__weekdays,
+.date-picker__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.date-picker__weekdays {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.date-picker__day,
+.time-slot {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: white;
+}
+
+.date-picker__day:hover,
+.time-slot:hover {
+  color: white;
+  background: var(--primary);
+}
+
+.date-picker__day.is-selected,
+.time-slot.is-selected {
+  border-color: var(--primary-dark);
+  color: white;
+  background: var(--primary-dark);
+}
+
+.date-picker__day:disabled {
+  color: #a8b8ae;
+  background: #eef5f0;
+  cursor: not-allowed;
+}
+
+.time-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.date-picker__error {
+  margin: 0;
+  color: #783327;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .section-heading {
@@ -280,6 +410,19 @@ dd {
 
   .section-heading {
     align-items: stretch;
+  }
+
+  .date-picker__top {
+    display: grid;
+  }
+
+  .date-picker__value {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .time-slots {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   dl {

@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 import ejs from "ejs";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const contentTypes: Record<string, string> = {
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+};
 
 export class Renderer {
   private readonly viewsDir = path.join(rootDir, "src", "views");
@@ -22,7 +26,7 @@ export class Renderer {
 
     try {
       const file = await readFile(filePath);
-      res.writeHead(200, { "Content-Type": ext === ".css" ? "text/css; charset=utf-8" : "application/octet-stream" });
+      res.writeHead(200, { "Content-Type": contentTypes[ext] ?? "application/octet-stream" });
       res.end(file);
     } catch {
       this.text(res, "Not found", 404);

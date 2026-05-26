@@ -5,7 +5,7 @@
   </div>
 </section>
 
-<form class="form wide-form" action="/requests" method="post">
+<form class="form wide-form" action="/requests" method="post" data-request-form>
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
   <label>
     Адрес
@@ -15,10 +15,38 @@
     Контактные данные
     <input name="contact" value="<%= values.contact || '' %>" required>
   </label>
-  <label>
-    Желаемая дата и время
-    <input name="dateTime" type="datetime-local" value="<%= values.dateTime || '' %>" required>
-  </label>
+  <div class="date-picker" data-date-picker data-initial-value="<%= values.dateTime || '' %>">
+    <input name="dateTime" type="hidden" value="<%= values.dateTime || '' %>" required>
+    <div class="date-picker__top">
+      <div>
+        <span class="field-title">Желаемая дата и время</span>
+        <p class="date-picker__hint">Московское время, запись доступна со следующего дня</p>
+      </div>
+      <output class="date-picker__value" data-date-picker-value>Не выбрано</output>
+    </div>
+    <div class="date-picker__calendar">
+      <div class="date-picker__nav">
+        <button type="button" class="date-picker__nav-button" data-month-prev aria-label="Предыдущий месяц">‹</button>
+        <strong data-month-label></strong>
+        <button type="button" class="date-picker__nav-button" data-month-next aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="date-picker__weekdays" aria-hidden="true">
+        <span>Пн</span>
+        <span>Вт</span>
+        <span>Ср</span>
+        <span>Чт</span>
+        <span>Пт</span>
+        <span>Сб</span>
+        <span>Вс</span>
+      </div>
+      <div class="date-picker__days" data-calendar-days></div>
+    </div>
+    <div>
+      <span class="field-title">Время</span>
+      <div class="time-slots" data-time-slots></div>
+    </div>
+    <p class="date-picker__error" data-date-picker-error hidden>Выберите дату и время из доступных вариантов</p>
+  </div>
   <label>
     Вид услуги
     <select name="service" required>
