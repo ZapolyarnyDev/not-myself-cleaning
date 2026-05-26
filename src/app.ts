@@ -10,6 +10,8 @@ import { CommandBus } from "./core/command-bus.js";
 import { QueryBus } from "./core/query-bus.js";
 import { ServiceLocator } from "./core/service-locator.js";
 import { services } from "./core/tokens.js";
+import { migrate } from "./db/migrate.js";
+import { pool } from "./db/pool.js";
 import { CreateCleaningRequestHandler } from "./handlers/create-cleaning-request.handler.js";
 import { FindUserByCredentialsHandler } from "./handlers/find-user-by-credentials.handler.js";
 import { GetAllRequestsHandler } from "./handlers/get-all-requests.handler.js";
@@ -29,11 +31,13 @@ import { UserRepository } from "./repositories/user.repository.js";
 
 const port = Number(process.env.PORT ?? 3000);
 
+await migrate(pool);
+
 const locator = new ServiceLocator()
   .register(services.renderer, new Renderer())
-  .register(services.users, new UserRepository())
-  .register(services.requests, new RequestRepository())
-  .register(services.sessions, new SessionRepository())
+  .register(services.users, new UserRepository(pool))
+  .register(services.requests, new RequestRepository(pool))
+  .register(services.sessions, new SessionRepository(pool))
   .register(services.commandBus, new CommandBus())
   .register(services.queryBus, new QueryBus());
 

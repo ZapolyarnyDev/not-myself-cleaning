@@ -34,7 +34,7 @@ export class Router {
         return;
       }
 
-      await handler({ req, res, url, currentUser: this.sessions.current(req) });
+      await handler({ req, res, url, currentUser: await this.sessions.current(req) });
     } catch (error) {
       console.error(error);
       await this.renderer.page(res, "error", { title: "Ошибка сервера" }, 500);

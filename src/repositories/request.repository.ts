@@ -1,42 +1,111 @@
 import { randomUUID } from "node:crypto";
+import type pg from "pg";
 import type { CleaningRequest, CurrentUser, RequestStatus } from "../types.js";
 
 type RequestInput = Pick<CleaningRequest, "address" | "contact" | "service" | "dateTime" | "payment">;
 
+type RequestRow = {
+  id: string;
+  user_id: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  address: string;
+  contact: string;
+  service: string;
+  date_time: string;
+  payment: string;
+  status: RequestStatus;
+  cancel_reason: string;
+  created_at: Date;
+};
+
 export class RequestRepository {
-  private readonly requests: CleaningRequest[] = [];
+  constructor(private readonly db: pg.Pool) {}
 
-  all() {
-    return this.requests;
+  async all() {
+    const result = await this.db.query<RequestRow>(`
+      select *
+      from cleaning_requests
+      order by created_at desc
+    `);
+
+    return result.rows.map((row) => this.toRequest(row));
   }
 
-  forUser(userId: string) {
-    return this.requests.filter((request) => request.userId === userId);
+  async forUser(userId: string) {
+    const result = await this.db.query<RequestRow>(`
+      select *
+      from cleaning_requests
+      where user_id = $1
+      order by created_at desc
+    `, [userId]);
+
+    return result.rows.map((row) => this.toRequest(row));
   }
 
-  create(user: CurrentUser, data: RequestInput) {
-    const request: CleaningRequest = {
-      id: randomUUID(),
-      userId: user.id,
-      fullName: user.fullName,
-      phone: user.phone,
-      email: user.email,
-      ...data,
-      status: "new",
-      cancelReason: "",
-      createdAt: new Date().toLocaleString("ru-RU"),
+  async create(user: CurrentUser, data: RequestInput) {
+    const result = await this.db.query<RequestRow>(`
+      insert into cleaning_requests (
+        id,
+        user_id,
+        full_name,
+        phone,
+        email,
+        address,
+        contact,
+        service,
+        date_time,
+        payment,
+        status,
+        cancel_reason
+      )
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'new', '')
+      returning *
+    `, [
+      randomUUID(),
+      user.id,
+      user.fullName,
+      user.phone,
+      user.email,
+      data.address,
+      data.contact,
+      data.service,
+      data.dateTime,
+      data.payment,
+    ]);
+
+    return this.toRequest(result.rows[0]!);
+  }
+
+  async updateStatus(id: string, status: RequestStatus, cancelReason = "") {
+    const result = await this.db.query<RequestRow>(`
+      update cleaning_requests
+      set status = $2,
+          cancel_reason = case when $2 = 'cancelled' then $3 else '' end
+      where id = $1
+      returning *
+    `, [id, status, cancelReason]);
+
+    const row = result.rows[0];
+    return row ? this.toRequest(row) : undefined;
+  }
+
+  private toRequest(row: RequestRow): CleaningRequest {
+    return {
+      id: row.id,
+      userId: row.user_id,
+      fullName: row.full_name,
+      phone: row.phone,
+      email: row.email,
+      address: row.address,
+      contact: row.contact,
+      service: row.service,
+      dateTime: row.date_time,
+      payment: row.payment,
+      status: row.status,
+      cancelReason: row.cancel_reason,
+      createdAt: row.created_at.toLocaleString("ru-RU"),
     };
-
-    this.requests.unshift(request);
-    return request;
-  }
-
-  updateStatus(id: string, status: RequestStatus, cancelReason = "") {
-    const request = this.requests.find((item) => item.id === id);
-    if (!request) return undefined;
-
-    request.status = status;
-    request.cancelReason = status === "cancelled" ? cancelReason : "";
-    return request;
   }
 }

@@ -16,8 +16,8 @@ export class AuthController {
     private readonly sessions: SessionRepository,
   ) {}
 
-  home({ req, res }: RequestContext) {
-    this.renderer.redirect(res, this.sessions.current(req) ? "/requests" : "/login");
+  async home({ req, res }: RequestContext) {
+    this.renderer.redirect(res, await this.sessions.current(req) ? "/requests" : "/login");
   }
 
   registerPage({ res }: RequestContext) {
@@ -28,8 +28,8 @@ export class AuthController {
     return this.renderer.page(res, "login", { title: "Вход", values: {}, error: "" });
   }
 
-  logout({ res }: RequestContext) {
-    this.sessions.clear(res);
+  async logout({ req, res }: RequestContext) {
+    await this.sessions.clear(res, req);
     this.renderer.redirect(res, "/login");
   }
 
@@ -57,7 +57,7 @@ export class AuthController {
       email: body.get("email")!.trim(),
     }));
 
-    this.sessions.create(res, this.sessions.fromUser(user));
+    await this.sessions.create(res, this.sessions.fromUser(user));
     this.renderer.redirect(res, "/requests");
   }
 
@@ -68,7 +68,7 @@ export class AuthController {
     const password = body.get("password")?.trim() ?? "";
 
     if (login === "adminka" && password === "password") {
-      this.sessions.create(res, this.sessions.admin());
+      await this.sessions.create(res, this.sessions.admin());
       this.renderer.redirect(res, "/admin");
       return;
     }
@@ -86,7 +86,7 @@ export class AuthController {
       return;
     }
 
-    this.sessions.create(res, this.sessions.fromUser(user));
+    await this.sessions.create(res, this.sessions.fromUser(user));
     this.renderer.redirect(res, "/requests");
   }
 
