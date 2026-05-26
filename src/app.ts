@@ -1,24 +1,63 @@
 import "dotenv/config";
 import http from "node:http";
+import { CreateCleaningRequestCommand } from "./commands/create-cleaning-request.command.js";
+import { RegisterUserCommand } from "./commands/register-user.command.js";
+import { UpdateRequestStatusCommand } from "./commands/update-request-status.command.js";
 import { AdminController } from "./controllers/admin.controller.js";
 import { AuthController } from "./controllers/auth.controller.js";
 import { RequestController } from "./controllers/request.controller.js";
+import { CommandBus } from "./core/command-bus.js";
+import { QueryBus } from "./core/query-bus.js";
+import { ServiceLocator } from "./core/service-locator.js";
+import { services } from "./core/tokens.js";
+import { CreateCleaningRequestHandler } from "./handlers/create-cleaning-request.handler.js";
+import { FindUserByCredentialsHandler } from "./handlers/find-user-by-credentials.handler.js";
+import { GetAllRequestsHandler } from "./handlers/get-all-requests.handler.js";
+import { GetUserRequestsHandler } from "./handlers/get-user-requests.handler.js";
+import { RegisterUserHandler } from "./handlers/register-user.handler.js";
+import { UpdateRequestStatusHandler } from "./handlers/update-request-status.handler.js";
+import { UserLoginExistsHandler } from "./handlers/user-login-exists.handler.js";
 import { Renderer } from "./http/renderer.js";
 import { Router } from "./http/router.js";
+import { FindUserByCredentialsQuery } from "./queries/find-user-by-credentials.query.js";
+import { GetAllRequestsQuery } from "./queries/get-all-requests.query.js";
+import { GetUserRequestsQuery } from "./queries/get-user-requests.query.js";
+import { UserLoginExistsQuery } from "./queries/user-login-exists.query.js";
 import { RequestRepository } from "./repositories/request.repository.js";
 import { SessionRepository } from "./repositories/session.repository.js";
 import { UserRepository } from "./repositories/user.repository.js";
 
 const port = Number(process.env.PORT ?? 3000);
 
-const renderer = new Renderer();
-const users = new UserRepository();
-const requests = new RequestRepository();
-const sessions = new SessionRepository();
+const locator = new ServiceLocator()
+  .register(services.renderer, new Renderer())
+  .register(services.users, new UserRepository())
+  .register(services.requests, new RequestRepository())
+  .register(services.sessions, new SessionRepository())
+  .register(services.commandBus, new CommandBus())
+  .register(services.queryBus, new QueryBus());
 
-const auth = new AuthController(renderer, users, sessions);
-const requestController = new RequestController(renderer, requests);
-const admin = new AdminController(renderer, requests);
+const renderer = locator.get<Renderer>(services.renderer);
+const users = locator.get<UserRepository>(services.users);
+const requests = locator.get<RequestRepository>(services.requests);
+const sessions = locator.get<SessionRepository>(services.sessions);
+const commandBus = locator.get<CommandBus>(services.commandBus);
+const queryBus = locator.get<QueryBus>(services.queryBus);
+
+commandBus
+  .register(CreateCleaningRequestCommand, new CreateCleaningRequestHandler(requests))
+  .register(RegisterUserCommand, new RegisterUserHandler(users))
+  .register(UpdateRequestStatusCommand, new UpdateRequestStatusHandler(requests));
+
+queryBus
+  .register(FindUserByCredentialsQuery, new FindUserByCredentialsHandler(users))
+  .register(GetAllRequestsQuery, new GetAllRequestsHandler(requests))
+  .register(GetUserRequestsQuery, new GetUserRequestsHandler(requests))
+  .register(UserLoginExistsQuery, new UserLoginExistsHandler(users));
+
+const auth = new AuthController(renderer, commandBus, queryBus, sessions);
+const requestController = new RequestController(renderer, commandBus, queryBus);
+const admin = new AdminController(renderer, commandBus, queryBus);
 
 const router = new Router(renderer, sessions)
   .get("/", (ctx) => auth.home(ctx))

@@ -1,17 +1,25 @@
 import { payments, services, statusLabels } from "../constants.js";
+import { CreateCleaningRequestCommand } from "../commands/create-cleaning-request.command.js";
+import type { CommandBus } from "../core/command-bus.js";
+import type { QueryBus } from "../core/query-bus.js";
 import type { Renderer } from "../http/renderer.js";
 import { formData, hasEmpty, values } from "../http/request.js";
-import type { RequestRepository } from "../repositories/request.repository.js";
-import type { AuthContext } from "../types.js";
+import { GetAllRequestsQuery } from "../queries/get-all-requests.query.js";
+import { GetUserRequestsQuery } from "../queries/get-user-requests.query.js";
+import type { AuthContext, CleaningRequest } from "../types.js";
 
 export class RequestController {
   constructor(
     private readonly renderer: Renderer,
-    private readonly requests: RequestRepository,
+    private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
   ) {}
 
-  index({ res, currentUser }: AuthContext) {
-    const items = currentUser.isAdmin ? this.requests.all() : this.requests.forUser(currentUser.id);
+  async index({ res, currentUser }: AuthContext) {
+    const items = currentUser.isAdmin
+      ? await this.queryBus.execute<GetAllRequestsQuery, CleaningRequest[]>(new GetAllRequestsQuery())
+      : await this.queryBus.execute<GetUserRequestsQuery, CleaningRequest[]>(new GetUserRequestsQuery(currentUser.id));
+
     return this.renderer.page(res, "requests", {
       title: "Мои заявки",
       currentUser,
@@ -48,13 +56,14 @@ export class RequestController {
       return;
     }
 
-    this.requests.create(currentUser, {
+    await this.commandBus.execute(new CreateCleaningRequestCommand(currentUser, {
       address: body.get("address")!.trim(),
       contact: body.get("contact")!.trim(),
       service: body.get("service")!.trim(),
       dateTime: body.get("dateTime")!.trim(),
       payment: body.get("payment")!.trim(),
-    });
+    }));
+
     this.renderer.redirect(res, "/requests");
   }
 }

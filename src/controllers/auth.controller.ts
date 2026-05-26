@@ -1,13 +1,18 @@
+import { RegisterUserCommand } from "../commands/register-user.command.js";
+import type { CommandBus } from "../core/command-bus.js";
+import type { QueryBus } from "../core/query-bus.js";
 import type { Renderer } from "../http/renderer.js";
 import { formData, hasEmpty, values } from "../http/request.js";
+import { FindUserByCredentialsQuery } from "../queries/find-user-by-credentials.query.js";
+import { UserLoginExistsQuery } from "../queries/user-login-exists.query.js";
 import type { SessionRepository } from "../repositories/session.repository.js";
-import type { UserRepository } from "../repositories/user.repository.js";
-import type { RequestContext } from "../types.js";
+import type { RequestContext, User } from "../types.js";
 
 export class AuthController {
   constructor(
     private readonly renderer: Renderer,
-    private readonly users: UserRepository,
+    private readonly commandBus: CommandBus,
+    private readonly queryBus: QueryBus,
     private readonly sessions: SessionRepository,
   ) {}
 
@@ -38,17 +43,19 @@ export class AuthController {
     }
 
     const login = body.get("login")!.trim();
-    if (this.users.existsLogin(login)) {
+    const loginExists = await this.queryBus.execute<UserLoginExistsQuery, boolean>(new UserLoginExistsQuery(login));
+
+    if (loginExists) {
       return this.registerPageError(res, data, "Такой логин уже занят.");
     }
 
-    const user = this.users.create({
+    const user = await this.commandBus.execute<RegisterUserCommand, User>(new RegisterUserCommand({
       login,
       password: body.get("password")!.trim(),
       fullName: body.get("fullName")!.trim(),
       phone: body.get("phone")!.trim(),
       email: body.get("email")!.trim(),
-    });
+    }));
 
     this.sessions.create(res, this.sessions.fromUser(user));
     this.renderer.redirect(res, "/requests");
@@ -66,7 +73,10 @@ export class AuthController {
       return;
     }
 
-    const user = this.users.findByCredentials(login, password);
+    const user = await this.queryBus.execute<FindUserByCredentialsQuery, User | undefined>(
+      new FindUserByCredentialsQuery(login, password),
+    );
+
     if (!user) {
       await this.renderer.page(res, "login", {
         title: "Вход",
