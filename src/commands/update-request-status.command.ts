@@ -4,6 +4,6 @@ export class UpdateRequestStatusCommand {
   constructor(
     public readonly id: string,
     public readonly status: RequestStatus,
-    public readonly cancelReason: string,
+    public readonly comment: string,
   ) {}
 }

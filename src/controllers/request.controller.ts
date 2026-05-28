@@ -3,10 +3,11 @@ import { CreateCleaningRequestCommand } from "../commands/create-cleaning-reques
 import type { CommandBus } from "../core/command-bus.js";
 import type { QueryBus } from "../core/query-bus.js";
 import type { Renderer } from "../http/renderer.js";
-import { formData, hasEmpty, values } from "../http/request.js";
+import { formData, values } from "../http/request.js";
 import { GetAllRequestsQuery } from "../queries/get-all-requests.query.js";
 import { GetUserRequestsQuery } from "../queries/get-user-requests.query.js";
 import type { AuthContext, CleaningRequest } from "../types.js";
+import { validateRequest } from "../validators.js";
 
 export class RequestController {
   constructor(
@@ -41,28 +42,21 @@ export class RequestController {
 
   async create({ req, res, currentUser }: AuthContext) {
     const body = await formData(req);
-    const data = values(body);
-    const fields = ["address", "contact", "service", "dateTime", "payment"];
+    const validation = validateRequest(values(body));
 
-    if (hasEmpty(body, fields)) {
+    if (!validation.ok) {
       await this.renderer.page(res, "new-request", {
         title: "Новая заявка",
         currentUser,
         services,
         payments,
-        values: data,
-        error: "Заполните все поля заявки.",
+        values: validation.values,
+        error: validation.error,
       }, 422);
       return;
     }
 
-    await this.commandBus.execute(new CreateCleaningRequestCommand(currentUser, {
-      address: body.get("address")!.trim(),
-      contact: body.get("contact")!.trim(),
-      service: body.get("service")!.trim(),
-      dateTime: body.get("dateTime")!.trim(),
-      payment: body.get("payment")!.trim(),
-    }));
+    await this.commandBus.execute(new CreateCleaningRequestCommand(currentUser, validation.data));
 
     this.renderer.redirect(res, "/requests");
   }

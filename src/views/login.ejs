@@ -1,19 +1,19 @@
 <section class="auth-panel">
-  <div>
+  <div class="auth-copy">
     <p class="eyebrow">Клининговый портал</p>
     <h1>Вход в систему</h1>
-    <p class="lead">Оформляйте уборку квартиры, офиса или помещения и отслеживайте статус заявки.</p>
+    <p class="lead">Оформляйте уборку, отслеживайте статусы и храните историю обращений в одном кабинете.</p>
   </div>
 
   <form class="form" action="/login" method="post">
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
     <label>
-      Логин
-      <input name="login" value="<%= values.login || '' %>" required>
+      <span>Логин</span>
+      <input name="login" value="<%= values.login || '' %>" autocomplete="username" required>
     </label>
     <label>
-      Пароль
-      <input name="password" type="password" required>
+      <span>Пароль</span>
+      <input name="password" type="password" autocomplete="current-password" required>
     </label>
     <button type="submit">Войти</button>
     <p class="muted">Нет аккаунта? <a href="/register">Зарегистрируйтесь</a></p>

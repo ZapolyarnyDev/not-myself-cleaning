@@ -8,12 +8,12 @@
 <form class="form wide-form" action="/requests" method="post" data-request-form>
   <% if (error) { %><p class="alert"><%= error %></p><% } %>
   <label>
-    Адрес
-    <input name="address" value="<%= values.address || '' %>" required>
+    <span>Адрес</span>
+    <input name="address" value="<%= values.address || '' %>" placeholder="Москва, ул. Примерная, 10, кв. 25" required>
   </label>
   <label>
-    Контактные данные
-    <input name="contact" value="<%= values.contact || '' %>" required>
+    <span>Контактные данные</span>
+    <input name="contact" value="<%= values.contact || '' %>" placeholder="Телефон, email или мессенджер" required>
   </label>
   <div class="date-picker" data-date-picker data-initial-value="<%= values.dateTime || '' %>">
     <input name="dateTime" type="hidden" value="<%= values.dateTime || '' %>" required>
@@ -26,18 +26,12 @@
     </div>
     <div class="date-picker__calendar">
       <div class="date-picker__nav">
-        <button type="button" class="date-picker__nav-button" data-month-prev aria-label="Предыдущий месяц">‹</button>
+        <button type="button" class="icon-button" data-month-prev aria-label="Предыдущий месяц">‹</button>
         <strong data-month-label></strong>
-        <button type="button" class="date-picker__nav-button" data-month-next aria-label="Следующий месяц">›</button>
+        <button type="button" class="icon-button" data-month-next aria-label="Следующий месяц">›</button>
       </div>
       <div class="date-picker__weekdays" aria-hidden="true">
-        <span>Пн</span>
-        <span>Вт</span>
-        <span>Ср</span>
-        <span>Чт</span>
-        <span>Пт</span>
-        <span>Сб</span>
-        <span>Вс</span>
+        <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
       </div>
       <div class="date-picker__days" data-calendar-days></div>
     </div>
@@ -48,7 +42,7 @@
     <p class="date-picker__error" data-date-picker-error hidden>Выберите дату и время из доступных вариантов</p>
   </div>
   <label>
-    Вид услуги
+    <span>Вид услуги</span>
     <select name="service" required>
       <option value="">Выберите услугу</option>
       <% services.forEach((service) => { %>
@@ -57,7 +51,7 @@
     </select>
   </label>
   <label>
-    Тип оплаты
+    <span>Тип оплаты</span>
     <select name="payment" required>
       <option value="">Выберите оплату</option>
       <% payments.forEach((payment) => { %>

@@ -3,9 +3,10 @@ import { UpdateRequestStatusCommand } from "../commands/update-request-status.co
 import type { CommandBus } from "../core/command-bus.js";
 import type { QueryBus } from "../core/query-bus.js";
 import type { Renderer } from "../http/renderer.js";
-import { formData } from "../http/request.js";
+import { formData, values } from "../http/request.js";
 import { GetAllRequestsQuery } from "../queries/get-all-requests.query.js";
-import type { AuthContext, CleaningRequest, RequestStatus } from "../types.js";
+import type { AuthContext, CleaningRequest } from "../types.js";
+import { validateStatus } from "../validators.js";
 
 export class AdminController {
   constructor(
@@ -20,21 +21,22 @@ export class AdminController {
 
   async updateStatus({ req, res, currentUser }: AuthContext) {
     const body = await formData(req);
-    const id = body.get("id") ?? "";
-    const status = body.get("status") as RequestStatus | null;
-    const cancelReason = body.get("cancelReason")?.trim() ?? "";
+    const validation = validateStatus(values(body));
 
-    if (!status || !(status in statusLabels)) {
-      this.renderer.redirect(res, "/admin");
+    if (!validation.ok) {
+      await this.render(res, currentUser, validation.error, 422);
       return;
     }
 
-    if (status === "cancelled" && !cancelReason) {
-      await this.render(res, currentUser, "Для отмены заявки укажите причину.", 422);
+    try {
+      await this.commandBus.execute(
+        new UpdateRequestStatusCommand(validation.data.id, validation.data.status, validation.data.comment),
+      );
+    } catch (error) {
+      await this.render(res, currentUser, error instanceof Error ? error.message : "Не удалось обновить статус.", 422);
       return;
     }
 
-    await this.commandBus.execute(new UpdateRequestStatusCommand(id, status, cancelReason));
     this.renderer.redirect(res, "/admin");
   }
 

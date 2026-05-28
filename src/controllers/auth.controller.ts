@@ -2,11 +2,12 @@ import { RegisterUserCommand } from "../commands/register-user.command.js";
 import type { CommandBus } from "../core/command-bus.js";
 import type { QueryBus } from "../core/query-bus.js";
 import type { Renderer } from "../http/renderer.js";
-import { formData, hasEmpty, values } from "../http/request.js";
+import { formData, values } from "../http/request.js";
 import { FindUserByCredentialsQuery } from "../queries/find-user-by-credentials.query.js";
 import { UserLoginExistsQuery } from "../queries/user-login-exists.query.js";
 import type { SessionRepository } from "../repositories/session.repository.js";
 import type { RequestContext, User } from "../types.js";
+import { validateLogin, validateRegister } from "../validators.js";
 
 export class AuthController {
   constructor(
@@ -35,27 +36,21 @@ export class AuthController {
 
   async register({ req, res }: RequestContext) {
     const body = await formData(req);
-    const data = values(body);
-    const fields = ["login", "password", "fullName", "phone", "email"];
+    const validation = validateRegister(values(body));
 
-    if (hasEmpty(body, fields)) {
-      return this.registerPageError(res, data, "Заполните все поля.");
+    if (!validation.ok) {
+      return this.registerPageError(res, validation.values, validation.error);
     }
 
-    const login = body.get("login")!.trim();
-    const loginExists = await this.queryBus.execute<UserLoginExistsQuery, boolean>(new UserLoginExistsQuery(login));
+    const loginExists = await this.queryBus.execute<UserLoginExistsQuery, boolean>(
+      new UserLoginExistsQuery(validation.data.login),
+    );
 
     if (loginExists) {
-      return this.registerPageError(res, data, "Такой логин уже занят.");
+      return this.registerPageError(res, validation.data, "Такой логин уже занят.");
     }
 
-    const user = await this.commandBus.execute<RegisterUserCommand, User>(new RegisterUserCommand({
-      login,
-      password: body.get("password")!.trim(),
-      fullName: body.get("fullName")!.trim(),
-      phone: body.get("phone")!.trim(),
-      email: body.get("email")!.trim(),
-    }));
+    const user = await this.commandBus.execute<RegisterUserCommand, User>(new RegisterUserCommand(validation.data));
 
     await this.sessions.create(res, this.sessions.fromUser(user));
     this.renderer.redirect(res, "/requests");
@@ -63,9 +58,17 @@ export class AuthController {
 
   async login({ req, res }: RequestContext) {
     const body = await formData(req);
-    const data = values(body);
-    const login = body.get("login")?.trim() ?? "";
-    const password = body.get("password")?.trim() ?? "";
+    const validation = validateLogin(values(body));
+
+    if (!validation.ok) {
+      return this.renderer.page(res, "login", {
+        title: "Вход",
+        values: validation.values,
+        error: validation.error,
+      }, 422);
+    }
+
+    const { login, password } = validation.data;
 
     if (login === "adminka" && password === "password") {
       await this.sessions.create(res, this.sessions.admin());
@@ -80,7 +83,7 @@ export class AuthController {
     if (!user) {
       await this.renderer.page(res, "login", {
         title: "Вход",
-        values: data,
+        values: { login },
         error: "Неверный логин или пароль.",
       }, 401);
       return;

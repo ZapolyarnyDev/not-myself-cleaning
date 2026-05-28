@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Request, Response } from "express";
 import type pg from "pg";
 import type { CurrentUser, User } from "../types.js";
 
@@ -15,7 +15,7 @@ type SessionRow = {
 export class SessionRepository {
   constructor(private readonly db: pg.Pool) {}
 
-  async create(res: ServerResponse, user: CurrentUser) {
+  async create(res: Response, user: CurrentUser) {
     const token = randomUUID();
 
     await this.db.query(`
@@ -31,20 +31,26 @@ export class SessionRepository {
       user.isAdmin,
     ]);
 
-    res.setHeader("Set-Cookie", `session=${token}; HttpOnly; Path=/; SameSite=Lax`);
+    res.cookie("session", token, {
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+      sameSite: "lax",
+    });
   }
 
-  async clear(res: ServerResponse, req?: IncomingMessage) {
+  async clear(res: Response, req?: Request) {
     const token = req ? this.token(req) : undefined;
 
     if (token) {
       await this.db.query("delete from sessions where token = $1", [token]);
     }
 
-    res.setHeader("Set-Cookie", "session=; HttpOnly; Path=/; Max-Age=0");
+    res.clearCookie("session", { httpOnly: true, sameSite: "lax" });
   }
 
-  async current(req: IncomingMessage) {
+  async current(req: Request) {
+    await this.deleteExpired();
+
     const token = this.token(req);
     if (!token) return undefined;
 
@@ -52,6 +58,7 @@ export class SessionRepository {
       select user_id, login, full_name, phone, email, is_admin
       from sessions
       where token = $1
+        and created_at >= now() - interval '7 days'
       limit 1
     `, [token]);
 
@@ -84,7 +91,11 @@ export class SessionRepository {
     };
   }
 
-  private token(req: IncomingMessage) {
+  private async deleteExpired() {
+    await this.db.query("delete from sessions where created_at < now() - interval '7 days'");
+  }
+
+  private token(req: Request) {
     return (req.headers.cookie ?? "")
       .split(";")
       .map((part) => part.trim())

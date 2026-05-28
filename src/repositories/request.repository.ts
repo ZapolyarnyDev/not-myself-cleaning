@@ -17,6 +17,7 @@ type RequestRow = {
   payment: string;
   status: RequestStatus;
   cancel_reason: string;
+  status_comment: string;
   created_at: Date;
 };
 
@@ -44,6 +45,18 @@ export class RequestRepository {
     return result.rows.map((row) => this.toRequest(row));
   }
 
+  async findById(id: string) {
+    const result = await this.db.query<RequestRow>(`
+      select *
+      from cleaning_requests
+      where id = $1
+      limit 1
+    `, [id]);
+
+    const row = result.rows[0];
+    return row ? this.toRequest(row) : undefined;
+  }
+
   async create(user: CurrentUser, data: RequestInput) {
     const result = await this.db.query<RequestRow>(`
       insert into cleaning_requests (
@@ -58,9 +71,10 @@ export class RequestRepository {
         date_time,
         payment,
         status,
-        cancel_reason
+        cancel_reason,
+        status_comment
       )
-      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'new', '')
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'new', '', '')
       returning *
     `, [
       randomUUID(),
@@ -78,14 +92,15 @@ export class RequestRepository {
     return this.toRequest(result.rows[0]!);
   }
 
-  async updateStatus(id: string, status: RequestStatus, cancelReason = "") {
+  async updateStatus(id: string, status: RequestStatus, comment: string) {
     const result = await this.db.query<RequestRow>(`
       update cleaning_requests
       set status = $2,
-          cancel_reason = case when $2 = 'cancelled' then $3 else '' end
+          cancel_reason = case when $2 = 'cancelled' then $3 else '' end,
+          status_comment = $3
       where id = $1
       returning *
-    `, [id, status, cancelReason]);
+    `, [id, status, comment]);
 
     const row = result.rows[0];
     return row ? this.toRequest(row) : undefined;
@@ -105,6 +120,7 @@ export class RequestRepository {
       payment: row.payment,
       status: row.status,
       cancelReason: row.cancel_reason,
+      statusComment: row.status_comment,
       createdAt: row.created_at.toLocaleString("ru-RU"),
     };
   }

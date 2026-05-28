@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
+import { hashPassword, verifyPassword } from "../core/passwords.js";
 import type { User } from "../types.js";
 
 type UserRow = {
@@ -15,6 +16,7 @@ export class UserRepository {
   constructor(private readonly db: pg.Pool) {}
 
   async create(data: Omit<User, "id">) {
+    const passwordHash = await hashPassword(data.password);
     const result = await this.db.query<UserRow>(`
       insert into users (id, login, password, full_name, phone, email)
       values ($1, $2, $3, $4, $5, $6)
@@ -22,7 +24,7 @@ export class UserRepository {
     `, [
       randomUUID(),
       data.login,
-      data.password,
+      passwordHash,
       data.fullName,
       data.phone,
       data.email,
@@ -46,12 +48,16 @@ export class UserRepository {
     const result = await this.db.query<UserRow>(`
       select id, login, password, full_name, phone, email
       from users
-      where login = $1 and password = $2
+      where login = $1
       limit 1
-    `, [login, password]);
+    `, [login]);
 
     const row = result.rows[0];
-    return row ? this.toUser(row) : undefined;
+    if (!row || !await verifyPassword(password, row.password)) {
+      return undefined;
+    }
+
+    return this.toUser(row);
   }
 
   private toUser(row: UserRow): User {

@@ -1,4 +1,4 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Request, Response } from "express";
 
 export type User = {
   id: string;
@@ -24,6 +24,7 @@ export type CleaningRequest = {
   payment: string;
   status: RequestStatus;
   cancelReason: string;
+  statusComment: string;
   createdAt: string;
 };
 
@@ -32,9 +33,8 @@ export type CurrentUser = Pick<User, "id" | "login" | "fullName" | "phone" | "em
 };
 
 export type RequestContext = {
-  req: IncomingMessage;
-  res: ServerResponse;
-  url: URL;
+  req: Request;
+  res: Response;
   currentUser?: CurrentUser;
 };
 

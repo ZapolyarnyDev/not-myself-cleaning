@@ -5,39 +5,57 @@
   </div>
 </section>
 
-<% if (error) { %><p class="alert"><%= error %></p><% } %>
+<% if (error) { %><p class="alert page-alert"><%= error %></p><% } %>
 
 <section class="admin-list">
   <% if (!requests.length) { %>
     <div class="empty">Заявок пока нет.</div>
   <% } %>
 
-  <% requests.forEach((request) => { %>
+  <% requests.forEach((request) => {
+    const isLocked = request.status === 'done' || request.status === 'cancelled';
+    const nextStatuses = request.status === 'new' ? ['in_work', 'cancelled'] : ['done', 'cancelled'];
+  %>
     <article class="request-card admin-card">
-      <div>
-        <h2><%= request.service %></h2>
-        <p><%= request.fullName %>, <%= request.phone %>, <%= request.email %></p>
+      <div class="card-head">
+        <div>
+          <h2><%= request.service %></h2>
+          <p><%= request.fullName %>, <%= request.phone %>, <%= request.email %></p>
+        </div>
+        <span class="status status-<%= request.status %>"><%= statusLabels[request.status] %></span>
       </div>
-      <span class="status status-<%= request.status %>"><%= statusLabels[request.status] %></span>
       <dl>
         <div><dt>Адрес</dt><dd><%= request.address %></dd></div>
         <div><dt>Контакты заявки</dt><dd><%= request.contact %></dd></div>
         <div><dt>Дата и время</dt><dd><%= request.dateTime.replace('T', ' ') %></dd></div>
         <div><dt>Оплата</dt><dd><%= request.payment %></dd></div>
       </dl>
-      <% if (request.cancelReason) { %>
-        <p class="reason">Причина отмены: <%= request.cancelReason %></p>
+      <% if (request.statusComment) { %>
+        <p class="reason">Пояснение: <%= request.statusComment %></p>
       <% } %>
-      <form class="status-form" action="/admin/status" method="post">
-        <input type="hidden" name="id" value="<%= request.id %>">
-        <select name="status">
-          <% Object.entries(statusLabels).forEach(([value, label]) => { %>
-            <option value="<%= value %>" <%= request.status === value ? 'selected' : '' %>><%= label %></option>
-          <% }) %>
-        </select>
-        <input name="cancelReason" placeholder="Причина отмены">
-        <button type="submit">Обновить</button>
-      </form>
+      <% if (isLocked) { %>
+        <p class="locked-note">Статус финальный, изменить его нельзя.</p>
+      <% } else { %>
+        <form class="status-form" action="/admin/status" method="post">
+          <input type="hidden" name="id" value="<%= request.id %>">
+          <label>
+            <span>Новый статус</span>
+            <select name="status" required>
+              <option value="">Выберите статус</option>
+              <% Object.entries(statusLabels).forEach(([value, label]) => { %>
+                <% if (nextStatuses.includes(value)) { %>
+                  <option value="<%= value %>"><%= label %></option>
+                <% } %>
+              <% }) %>
+            </select>
+          </label>
+          <label>
+            <span>Пояснение</span>
+            <textarea name="comment" rows="3" placeholder="Почему меняется статус" required></textarea>
+          </label>
+          <button type="submit">Обновить</button>
+        </form>
+      <% } %>
     </article>
   <% }) %>
 </section>

@@ -1,5 +1,7 @@
 import "dotenv/config";
-import http from "node:http";
+import express from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { CreateCleaningRequestCommand } from "./commands/create-cleaning-request.command.js";
 import { RegisterUserCommand } from "./commands/register-user.command.js";
 import { UpdateRequestStatusCommand } from "./commands/update-request-status.command.js";
@@ -20,7 +22,6 @@ import { RegisterUserHandler } from "./handlers/register-user.handler.js";
 import { UpdateRequestStatusHandler } from "./handlers/update-request-status.handler.js";
 import { UserLoginExistsHandler } from "./handlers/user-login-exists.handler.js";
 import { Renderer } from "./http/renderer.js";
-import { Router } from "./http/router.js";
 import { FindUserByCredentialsQuery } from "./queries/find-user-by-credentials.query.js";
 import { GetAllRequestsQuery } from "./queries/get-all-requests.query.js";
 import { GetUserRequestsQuery } from "./queries/get-user-requests.query.js";
@@ -28,7 +29,9 @@ import { UserLoginExistsQuery } from "./queries/user-login-exists.query.js";
 import { RequestRepository } from "./repositories/request.repository.js";
 import { SessionRepository } from "./repositories/session.repository.js";
 import { UserRepository } from "./repositories/user.repository.js";
+import type { AuthContext, Handler } from "./types.js";
 
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const port = Number(process.env.PORT ?? 3000);
 
 await migrate(pool);
@@ -62,20 +65,66 @@ queryBus
 const auth = new AuthController(renderer, commandBus, queryBus, sessions);
 const requestController = new RequestController(renderer, commandBus, queryBus);
 const admin = new AdminController(renderer, commandBus, queryBus);
+const app = express();
 
-const router = new Router(renderer, sessions)
-  .get("/", (ctx) => auth.home(ctx))
-  .get("/register", (ctx) => auth.registerPage(ctx))
-  .post("/register", (ctx) => auth.register(ctx))
-  .get("/login", (ctx) => auth.loginPage(ctx))
-  .post("/login", (ctx) => auth.login(ctx))
-  .post("/logout", (ctx) => auth.logout(ctx))
-  .get("/requests", Router.user((ctx) => requestController.index(ctx)))
-  .get("/requests/new", Router.user((ctx) => requestController.newPage(ctx)))
-  .post("/requests", Router.user((ctx) => requestController.create(ctx)))
-  .get("/admin", Router.admin((ctx) => admin.index(ctx)))
-  .post("/admin/status", Router.admin((ctx) => admin.updateStatus(ctx)));
+app.use(express.urlencoded({ extended: false }));
+app.use("/public", express.static(path.join(rootDir, "src", "public")));
 
-http.createServer((req, res) => router.handle(req, res)).listen(port, () => {
-  console.log(`server started at localhost:${port}`);
+app.use(async (req, _res, next) => {
+  req.currentUser = await sessions.current(req);
+  next();
 });
+
+app.get("/", wrap((ctx) => auth.home(ctx)));
+app.get("/register", wrap((ctx) => auth.registerPage(ctx)));
+app.post("/register", wrap((ctx) => auth.register(ctx)));
+app.get("/login", wrap((ctx) => auth.loginPage(ctx)));
+app.post("/login", wrap((ctx) => auth.login(ctx)));
+app.post("/logout", wrap((ctx) => auth.logout(ctx)));
+app.get("/requests", userOnly((ctx) => requestController.index(ctx)));
+app.get("/requests/new", userOnly((ctx) => requestController.newPage(ctx)));
+app.post("/requests", userOnly((ctx) => requestController.create(ctx)));
+app.get("/admin", adminOnly((ctx) => admin.index(ctx)));
+app.post("/admin/status", adminOnly((ctx) => admin.updateStatus(ctx)));
+
+app.use(wrap((ctx) => renderer.page(ctx.res, "not-found", {
+  title: "Страница не найдена",
+  currentUser: ctx.currentUser,
+}, 404)));
+
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(error);
+  void renderer.page(res, "error", { title: "Ошибка сервера" }, 500);
+});
+
+app.listen(port, () => {
+  console.log(`server started at http://localhost:${port}`);
+});
+
+function wrap(handler: Handler): express.RequestHandler {
+  return (req, res, next) => {
+    Promise.resolve(handler({ req, res, currentUser: req.currentUser })).catch(next);
+  };
+}
+
+function userOnly(handler: Handler<AuthContext>): express.RequestHandler {
+  return wrap(async (ctx) => {
+    if (!ctx.currentUser) {
+      ctx.res.redirect("/login");
+      return;
+    }
+
+    await handler(ctx as AuthContext);
+  });
+}
+
+function adminOnly(handler: Handler<AuthContext>): express.RequestHandler {
+  return userOnly(async (ctx) => {
+    if (!ctx.currentUser.isAdmin) {
+      ctx.res.redirect("/requests");
+      return;
+    }
+
+    await handler(ctx);
+  });
+}

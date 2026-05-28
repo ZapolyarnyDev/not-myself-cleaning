@@ -1,31 +1,31 @@
 <section class="auth-panel">
-  <div>
+  <div class="auth-copy">
     <p class="eyebrow">Новый клиент</p>
     <h1>Регистрация</h1>
-    <p class="lead">Заполните данные, чтобы создавать заявки на уборку и видеть историю обращений.</p>
+    <p class="lead">Создайте аккаунт, чтобы быстро оставлять заявки и видеть все решения администратора.</p>
   </div>
 
   <form class="form" action="/register" method="post">
     <% if (error) { %><p class="alert"><%= error %></p><% } %>
     <label>
-      Логин
-      <input name="login" value="<%= values.login || '' %>" required>
+      <span>Логин</span>
+      <input name="login" value="<%= values.login || '' %>" autocomplete="username" required minlength="3" maxlength="30">
     </label>
     <label>
-      Пароль
-      <input name="password" type="password" required>
+      <span>Пароль</span>
+      <input name="password" type="password" autocomplete="new-password" required minlength="6">
     </label>
     <label>
-      ФИО
-      <input name="fullName" value="<%= values.fullName || '' %>" required>
+      <span>ФИО</span>
+      <input name="fullName" value="<%= values.fullName || '' %>" autocomplete="name" required>
     </label>
     <label>
-      Телефон
-      <input name="phone" value="<%= values.phone || '' %>" required>
+      <span>Телефон</span>
+      <input name="phone" value="<%= values.phone || '' %>" autocomplete="tel" placeholder="+7 999 123-45-67" required>
     </label>
     <label>
-      Электронная почта
-      <input name="email" type="email" value="<%= values.email || '' %>" required>
+      <span>Электронная почта</span>
+      <input name="email" type="email" value="<%= values.email || '' %>" autocomplete="email" required>
     </label>
     <button type="submit">Зарегистрироваться</button>
     <p class="muted">Уже есть аккаунт? <a href="/login">Войдите</a></p>

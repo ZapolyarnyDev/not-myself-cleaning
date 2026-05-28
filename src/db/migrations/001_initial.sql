@@ -20,6 +20,7 @@ create table cleaning_requests (
   payment text not null,
   status text not null check (status in ('new', 'in_work', 'done', 'cancelled')),
   cancel_reason text not null default '',
+  status_comment text not null default '',
   created_at timestamptz not null default now()
 );
 

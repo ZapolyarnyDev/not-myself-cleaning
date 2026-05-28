@@ -1,17 +1,16 @@
-import type { IncomingMessage } from "node:http";
+import type { Request } from "express";
 
-export async function formData(req: IncomingMessage) {
-  const chunks: Buffer[] = [];
+export async function formData(req: Request) {
+  const entries = Object.entries(req.body ?? {}).map(([key, value]) => [
+    key,
+    Array.isArray(value) ? String(value[0] ?? "") : String(value ?? ""),
+  ]);
 
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  }
-
-  return new URLSearchParams(Buffer.concat(chunks).toString());
+  return new URLSearchParams(entries);
 }
 
 export function values(body: URLSearchParams) {
-  return Object.fromEntries(body);
+  return Object.fromEntries([...body].map(([key, value]) => [key, value.trim()]));
 }
 
 export function hasEmpty(body: URLSearchParams, fields: string[]) {

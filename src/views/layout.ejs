@@ -12,11 +12,11 @@
       <% if (typeof currentUser !== 'undefined' && currentUser) { %>
         <nav class="nav">
           <a href="/requests">Заявки</a>
-          <a href="/requests/new">Новая заявка</a>
+          <% if (!currentUser.isAdmin) { %><a href="/requests/new">Новая заявка</a><% } %>
           <% if (currentUser.isAdmin) { %><a href="/admin">Админка</a><% } %>
         </nav>
         <form action="/logout" method="post">
-          <button class="link-button" type="submit">Выйти</button>
+          <button class="ghost-button" type="submit">Выйти</button>
         </form>
       <% } else { %>
         <nav class="nav">
